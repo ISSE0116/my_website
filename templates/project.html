@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block lang %}ja{% endblock %}
+{% block title %}Tech Blog | Project{% endblock %}
+{% block meta %}<meta name="description" content="技術ブログ - Web開発、クラウド、プログラミングに関する記事">{% endblock %}
+{% block css %}<link rel="stylesheet" href="/css/blog.css">{% endblock %}
+{% block body %}
+    <div class="blog-hero">
+        <div class="blog-hero-content">
+            <h1>Blog</h1>
+            <p>学んだことをまとめています</p>
+        </div>
+    </div>
+    <div class="container blog-container">
+        <div class="blog-grid">
+            {% for a in articles %}
+            <a href="/article/{{ a.slug }}" class="blog-card-link">
+                <article class="blog-card">
+                    {% if a.cover %}
+                    <div class="blog-card-cover"><img src="{{ a.cover }}" alt="{{ a.title }}" loading="lazy"></div>
+                    {% else %}
+                    <div class="blog-card-cover blog-card-cover-placeholder"><i class="fas fa-code"></i></div>
+                    {% endif %}
+                    <div class="blog-card-body">
+                        <div class="blog-card-tags">
+                            {% for t in a.tags %}<span class="blog-tag">{{ t }}</span> {% endfor %}
+                        </div>
+                        <h2 class="blog-card-title">{{ a.title }}</h2>
+                        {% if a.description %}<p class="blog-card-desc">{{ a.description }}</p>{% endif %}
+                        <div class="blog-card-meta">
+                            {% if a.published_date %}
+                            <time datetime="{{ a.published_date }}"><i class="far fa-calendar-alt"></i> {{ a.published_date | ymd('%Y.%m.%d') }}</time>
+                            {% endif %}
+                            <span class="blog-card-read">Read →</span>
+                        </div>
+                    </div>
+                </article>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

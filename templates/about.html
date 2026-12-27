@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}About Me{% endblock %}
+{% block body %}
+    <div class="container">
+        <div class="profile-card">
+
+            <!-- 名前と所属 -->
+            <h2>Issei Kikuchi</h2>
+            <p class="text-muted" style="color: var(--text-muted);">January 16, 2001 </p>
+
+            <hr class="my-4" style="border-top: 1px solid var(--border);">
+
+            <!-- 趣味 -->
+            <h4 class="mb-3">Hobbies</h4>
+            <div class="mb-4">
+                <span class="pill-badge">Cycling</span>
+                <span class="pill-badge">Photography</span>
+            </div>
+
+            <!-- スキル -->
+            <h4 class="mb-3">Skills &amp; Frameworks</h4>
+            <div class="mb-4">
+                <span class="pill-badge">C / C++ / C#</span>
+                <span class="pill-badge">Python</span>
+                <span class="pill-badge">JavaScript</span>
+                <span class="pill-badge">HTML/CSS</span>
+                <span class="pill-badge">AWS</span>
+                <span class="pill-badge">Azure</span>
+                <span class="pill-badge">Flask</span>
+                <span class="pill-badge">React</span>
+                <span class="pill-badge">PyTorch</span>
+            </div>
+
+            <!-- 連絡先 -->
+            <h4 class="mb-3">Contact</h4>
+            <div class="mb-4">
+                <a href="mailto:yukizaru.2587@icloud.com" class="pill-badge"><i class="fas fa-envelope"></i> yukizaru.2587@icloud.com</a>
+            </div>
+
+            <!-- SNS -->
+            <h4 class="mb-3">Connect</h4>
+            <div>
+                <a href="https://www.instagram.com/issei__masaoka" target="_blank" rel="noopener" class="mx-2" style="color: var(--primary);"><i class="fab fa-instagram fa-2x"></i></a>
+                <a href="https://github.com/ISSE0116" target="_blank" rel="noopener" class="mx-2" style="color: var(--text-main);"><i class="fab fa-github fa-2x"></i></a>
+            </div>
+        </div>
+    </div>
+{% endblock %}

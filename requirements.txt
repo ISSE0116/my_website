@@ -1,0 +1,3 @@
+Pillow>=11
+pillow-heif>=0.20
+Jinja2>=3.1

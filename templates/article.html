@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block lang %}ja{% endblock %}
+{% block title %}{{ a.title }} | Tech Blog{% endblock %}
+{% block meta %}<meta name="description" content="{{ a.description or a.title }}">{% endblock %}
+{% block css %}
+    <link rel="stylesheet" href="/css/blog.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+{% endblock %}
+{% block body %}
+    <article class="article-container">
+        <header class="article-header">
+            <a href="/project" class="btn-back"><i class="fas fa-arrow-left"></i> 記事一覧</a>
+            <div class="article-tags">
+                {% for t in a.tags %}<span class="blog-tag">{{ t }}</span> {% endfor %}
+            </div>
+            <h1 class="article-title">{{ a.title }}</h1>
+            {% if a.published_date %}
+            <time class="article-date" datetime="{{ a.published_date }}"><i class="far fa-calendar-alt"></i> {{ a.published_date | ymd('%Y年%m月%d日') }}</time>
+            {% endif %}
+        </header>
+        {% if a.cover %}
+        <div class="article-cover"><img src="{{ a.cover }}" alt="{{ a.title }}"></div>
+        {% endif %}
+        <div class="article-body">{{ a.html }}</div>
+        <footer class="article-footer">
+            <a href="/project" class="btn-back"><i class="fas fa-arrow-left"></i> 記事一覧に戻る</a>
+        </footer>
+    </article>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    {% for c in ["markup-templating", "php", "bash", "javascript", "css", "sql", "python", "json"] %}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-{{ c }}.min.js"></script>
+    {% endfor %}
+{% endblock %}

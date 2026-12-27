@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Photo Gallery{% endblock %}
+{% block body %}
+    <div class="container mt-5">
+        <h1 class="text-center">Gallery</h1>
+        <div class="photo-grid">
+            {% for p in photos %}
+            <div class="photo-item">
+                <img src="{{ p.thumb }}" alt="{{ p.title }}" loading="lazy" data-toggle="modal" data-target="#photoModal" data-photo="{{ p.full }}" data-description="{{ p.title }}" data-created="{{ p.date }}">
+                <br>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="photoModal" tabindex="-1" role="dialog" aria-label="Photo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body text-center">
+                    <img id="modalImage" alt="photo" style="max-width: 100%; height: auto;">
+                    <p id="modalDescription" class="mt-2"></p>
+                    <p id="modalCreated" class="text-muted"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        $('#photoModal').on('show.bs.modal', function (event) {
+            const img = event.relatedTarget, created = img.getAttribute('data-created');
+            $('#modalImage').attr({ src: img.getAttribute('data-photo'), alt: img.alt });
+            $('#modalDescription').text(img.getAttribute('data-description'));
+            $('#modalCreated').text(created ? 'Added on: ' + created : '');
+        }).on('hidden.bs.modal', function () { $('#modalImage').removeAttr('src'); });
+    </script>
+{% endblock %}
