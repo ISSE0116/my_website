@@ -9,7 +9,7 @@
 {% block body %}
     {{ nav("Blog") }}
     <main>
-        <article class="article">
+        <article class="article" data-slug="{{ a.slug }}">
             <header>
                 <a class="back" href="/project">← 記事一覧</a>
                 <h1>{{ a.title }}</h1>
@@ -25,6 +25,7 @@
     </main>
 {% endblock %}
 {% block script %}
+    <script src="/js/article.js?v={{ ver }}"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
     {% for c in ["markup-templating", "php", "bash", "javascript", "css", "sql", "python", "json"] %}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-{{ c }}.min.js"></script>

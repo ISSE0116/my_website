@@ -49,7 +49,11 @@ window.initMap = function () {
                 map, position: g.photos[0], content: pin, gmpClickable: true, title: n > 1 ? `${g.photos[0].title} ほか${n - 1}枚` : g.photos[0].title
             });
             const o = { g, pin, mark };
-            mark.addListener('click', () => { chosen = g.photos[0]; select(); });
+            mark.addListener('click', () => {
+                chosen = g.photos[0];
+                select();
+                track('map_pin', { photo_title: chosen.title.slice(0, 100), photo_count: n });
+            });
             return o;
         });
         select();

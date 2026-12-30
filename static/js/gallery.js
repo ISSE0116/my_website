@@ -6,7 +6,7 @@
     const box = $('viewer'), img = $('v-img');
     let now = -1;
 
-    function show(i) {
+    function show(i, from) {
         now = (i + shots.length) % shots.length;
         const s = shots[now], d = s.dataset;
         img.removeAttribute('src');
@@ -21,23 +21,30 @@
         history.replaceState(null, '', '#' + d.id);
         if (!box.open) box.showModal();
         box.scrollTop = 0;
+        track('photo_open', { photo_title: d.title.slice(0, 100), photo_from: from });
     }
-    function fromUrl() {
+    // ほかのページから来たときは、どこから来たかを記録する
+    const origin = () => {
+        const r = document.referrer && new URL(document.referrer);
+        return r && r.origin === location.origin ? { '/': 'top', '/map': 'map' }[r.pathname] || 'link' : 'link';
+    };
+    function fromUrl(e) {
         const i = byId(location.hash.slice(1));
-        if (i >= 0) show(i); else if (box.open) box.close();
+        if (i >= 0) show(i, e ? 'link' : origin()); else if (box.open) box.close();
     }
 
     shots.forEach((s, i) => s.addEventListener('click', e => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return;
         e.preventDefault();
-        show(i);
+        show(i, 'gallery');
     }));
-    $('v-prev').addEventListener('click', () => show(now - 1));
-    $('v-next').addEventListener('click', () => show(now + 1));
+    $('v-prev').addEventListener('click', () => show(now - 1, 'next'));
+    $('v-next').addEventListener('click', () => show(now + 1, 'next'));
+    $('v-map').addEventListener('click', () => track('photo_to_map', { photo_title: shots[now].dataset.title.slice(0, 100) }));
     $('v-close').addEventListener('click', () => box.close());
     box.addEventListener('keydown', e => {
-        if (e.key === 'ArrowLeft') show(now - 1);
-        if (e.key === 'ArrowRight') show(now + 1);
+        if (e.key === 'ArrowLeft') show(now - 1, 'next');
+        if (e.key === 'ArrowRight') show(now + 1, 'next');
     });
     box.addEventListener('close', () => {
         history.replaceState(null, '', location.pathname);
