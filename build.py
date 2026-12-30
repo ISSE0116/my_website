@@ -5,7 +5,7 @@
   python build.py --local FIXTURE    手元のデータ（photos.json / articles.json / images）で作る
 """
 import argparse, hashlib, io, json, os, re, shutil, sys, time, urllib.error, urllib.parse, urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
 
@@ -24,6 +24,7 @@ DIST, CACHE = ROOT / "dist", ROOT / ".cache" / "images"
 FULL, THUMB = (1600, 80), (640, 74)          # 長辺px, WebP品質
 LIMIT_MB, WARN_MB = 245, 200                 # Free プランの上限は 250MB
 SLUG = re.compile(r"[A-Za-z0-9_-]+")
+JST = timezone(timedelta(hours=9))
 warnings = []
 
 
@@ -143,12 +144,13 @@ def parse_location(text):
     return None
 
 
-def show_date(s):
+def show_date(s, fmt="%Y-%m-%d %H:%M"):
+    """Notion の日時を日本時間で表す。日付だけなら日付だけを返す。"""
     if not s:
         return ""
     if len(s) == 10:
         return s
-    return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(JST).strftime(fmt)
 
 
 def notion_photos(n, db):
@@ -316,7 +318,7 @@ def build_articles(rows, get_blocks, get_image=None):
 def write_site(photos, articles, maps_key, map_id):
     env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape(["html"]),
                       trim_blocks=True, lstrip_blocks=True)
-    env.filters["ymd"] = lambda s, f: datetime.fromisoformat(s[:10]).strftime(f)
+    env.filters["ymd"] = lambda s, f: datetime.fromisoformat(show_date(s, "%Y-%m-%d")).strftime(f)
     markers = [{"lat": p["loc"][0], "lng": p["loc"][1], "title": p["title"], "img": p["thumb"], "w": p["w"], "h": p["h"]}
                for p in photos if p["loc"]]
     ctx = {"photos": photos, "markers": markers, "articles": articles, "maps_key": maps_key, "map_id": map_id}
