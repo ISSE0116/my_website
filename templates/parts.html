@@ -2,7 +2,7 @@
     <nav class="nav" aria-label="メイン">
         <a class="brand" href="/">issei0116</a>
         <div class="nav-links">
-            {% for t, u in [("Gallery", "/list"), ("Map", "/map"), ("Blog", "/project"), ("About", "/about")] %}
+            {% for t, u in [("Gallery", "/list"), ("Map", "/map"), ("About", "/about")] %}
             <a href="{{ u }}"{% if t == now %} aria-current="page"{% endif %}>{{ t }}</a>
             {% endfor %}
         </div>

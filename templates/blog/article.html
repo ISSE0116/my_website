@@ -1,0 +1,39 @@
+{% extends "blog/base.html" %}
+{% block title %}{{ a.title }} | issei0116 blog{% endblock %}
+{% block meta %}<meta name="description" content="{{ a.description or a.title }}">
+    <meta property="og:title" content="{{ a.title }}">
+    <meta property="og:type" content="article">{% endblock %}
+{% block body %}
+    <main class="article-page">
+        <header class="article-head">
+            <a class="back" href="/">記事一覧</a>
+            <h1>{{ a.title }}</h1>
+            <div class="article-meta">
+                {% if a.published_date %}<time datetime="{{ a.published_date }}">{{ a.published_date | ymd('%Y.%m.%d') }}</time>{% endif %}
+                {% if a.tags %}<span class="tags">{% for t in a.tags %}<span>{{ t }}</span>{% endfor %}</span>{% endif %}
+            </div>
+        </header>
+        <div class="columns">
+            {% if toc | length > 1 %}
+            <nav class="toc" aria-labelledby="toc-title">
+                <h2 id="toc-title">この記事の内容</h2>
+                {% for id, text in toc %}
+                <a href="#{{ id }}">{{ text }}</a>
+                {% endfor %}
+            </nav>
+            {% endif %}
+            <article class="article" data-slug="{{ a.slug }}">
+                <div class="article-body">{{ body }}</div>
+                <a class="back back-end" href="/">記事一覧に戻る</a>
+            </article>
+        </div>
+    </main>
+{% endblock %}
+{% block script %}
+    <script src="/js/article.js?v={{ ver }}"></script>
+    <script src="/js/toc.js?v={{ ver }}"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    {% for c in ["markup-templating", "php", "bash", "javascript", "css", "sql", "python", "json"] %}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-{{ c }}.min.js"></script>
+    {% endfor %}
+{% endblock %}

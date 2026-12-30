@@ -17,16 +17,5 @@
     <main>
         {{ photo_wall(wall_new, "/list") }}
         <p class="more"><a class="line-link" href="/list">{{ photos | length }}枚すべてを見る</a></p>
-        <section class="home-blog">
-            <div class="home-blog-head"><h2>ブログ</h2><a href="/project">すべての記事</a></div>
-            <div class="posts posts-small">
-                {% for a in articles[:3] %}
-                <a class="post" href="/article/{{ a.slug }}">
-                    <time datetime="{{ a.published_date or '' }}">{% if a.published_date %}{{ a.published_date | ymd('%Y.%m.%d') }}{% endif %}</time>
-                    <span class="post-main"><span class="post-title">{{ a.title }}</span></span>
-                </a>
-                {% endfor %}
-            </div>
-        </section>
     </main>
 {% endblock %}

@@ -1,0 +1,31 @@
+{% extends "blog/base.html" %}
+{% macro meta(a) %}<time datetime="{{ a.published_date or '' }}">{% if a.published_date %}{{ a.published_date | ymd('%Y.%m.%d') }}{% endif %}</time>{% endmacro %}
+{% macro tags(a) %}{% if a.tags %}<span class="tags">{% for t in a.tags %}<span>{{ t }}</span>{% endfor %}</span>{% endif %}{% endmacro %}
+{% block title %}issei0116 blog{% endblock %}
+{% block meta %}<meta name="description" content="Azure、Web開発、プログラミングで学んだことをまとめた技術ブログ">{% endblock %}
+{% block body %}
+    <main>
+        <h1 class="lead">学んだことをまとめています</h1>
+        {% set new = articles[0] %}
+        <a class="newest" href="/article/{{ new.slug }}">
+            <span class="newest-in">
+                <span class="newest-meta"><span>最新の記事</span>{{ meta(new) }}</span>
+                <span class="newest-title">{{ new.title }}</span>
+                {% if new.description %}<span class="desc">{{ new.description }}</span>{% endif %}
+                {{ tags(new) }}
+            </span>
+        </a>
+        <div class="posts">
+            {% for a in articles[1:] %}
+            <a class="post" href="/article/{{ a.slug }}">
+                {{ meta(a) }}
+                <span class="post-main">
+                    <span class="post-title">{{ a.title }}</span>
+                    {% if a.description %}<span class="desc">{{ a.description }}</span>{% endif %}
+                    {{ tags(a) }}
+                </span>
+            </a>
+            {% endfor %}
+        </div>
+    </main>
+{% endblock %}

@@ -18,6 +18,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      BLOG_READY: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_BLOG != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,7 +40,17 @@ jobs:
           NOTION_PHOTO_DB: ${{ vars.NOTION_PHOTO_DB }}
           GOOGLE_MAPS_API_KEY: ${{ vars.GOOGLE_MAPS_API_KEY }}
           GOOGLE_MAP_ID: ${{ vars.GOOGLE_MAP_ID }}
-      - name: Azure Static Web Apps に公開する
+          BLOG_URL: ${{ vars.BLOG_URL }}   # 入れると、写真のサイトの記事の URL をブログへ転送する
+      - name: 技術ブログを公開する
+        if: env.BLOG_READY == 'true'       # ブログ用のトークンを登録するまでは飛ばす
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_BLOG }}
+          action: upload
+          app_location: dist-blog
+          skip_app_build: true
+          skip_api_build: true
+      - name: 写真のサイトを公開する
         uses: Azure/static-web-apps-deploy@v1
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}

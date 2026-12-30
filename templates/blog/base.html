@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+{% include "analytics.html" %}
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>{% block title %}{% endblock %}</title>
+    {% block meta %}{% endblock %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap">
+    <link rel="stylesheet" href="/css/style.css?v={{ ver }}">
+</head>
+<body>
+    <nav class="nav" aria-label="メイン">
+        <a class="brand" href="/">issei0116 blog</a>
+        <div class="nav-links"><a href="https://issei0116.com/about">About</a><a href="https://issei0116.com/">写真のサイト</a></div>
+    </nav>
+{% block body %}{% endblock %}
+    <footer class="foot">
+        <span>Issei Kikuchi</span>
+        <a href="https://issei0116.com/">写真のサイト issei0116.com</a>
+    </footer>
+    <script src="/js/place.js?v={{ ver }}" defer></script>
+{% block script %}{% endblock %}
+</body>
+</html>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Notion の内容から issei0116.com の静的ページを dist/ に作る。
+"""Notion の内容から静的ページを作る。dist/ は写真のサイト、dist-blog/ は技術ブログ。
 
   python build.py                    Notion から取得して作る
   python build.py --local FIXTURE    手元のデータ（photos.json / articles.json / images）で作る
@@ -20,7 +20,7 @@ except ImportError:
     pass
 
 ROOT = Path(__file__).resolve().parent
-DIST, CACHE = ROOT / "dist", ROOT / ".cache" / "images"
+DIST, BLOG, CACHE = ROOT / "dist", ROOT / "dist-blog", ROOT / ".cache" / "images"
 FULL, MID, THUMB = (1600, 80), (1080, 76), (640, 74)   # 長辺px, WebP品質
 LIMIT_MB, WARN_MB = 245, 200                 # Free プランの上限は 250MB
 SLUG = re.compile(r"[A-Za-z0-9_-]+")
@@ -356,7 +356,50 @@ def build_articles(rows, get_blocks, get_image=None):
 
 
 # ---------- 出力 ----------
-def write_site(photos, articles, maps_key, map_id):
+def with_toc(html):
+    """一番上の段の見出しを h2 にそろえて目次を作る。戻り値は（本文, [(id, 見出し)]）"""
+    levels = [int(x) for x in re.findall(r"<h([2-5])>", html)]
+    if not levels:
+        return Markup(html), []
+    top, toc = min(levels), []
+
+    def one(m):
+        n = int(m[1])
+        if n > top:
+            return f"<h{n - top + 2}>{m[2]}</h{n - top + 2}>"
+        text = re.sub(r"<[^>]+>", "", m[2]).strip()
+        if not text:
+            return ""
+        toc.append((f"s{len(toc) + 1}", Markup(text)))
+        return f'<h2 id="{toc[-1][0]}">{m[2]}</h2>'
+    return Markup(re.sub(r"<h([2-5])>(.*?)</h\1>", one, html, flags=re.S)), toc
+
+
+def write_blog(env, articles):
+    """技術ブログを dist-blog/ に作る"""
+    if BLOG.exists():
+        shutil.rmtree(BLOG)
+    shutil.copytree(ROOT / "static-blog", BLOG)
+    for f in ("article.js", "place.js"):
+        shutil.copyfile(ROOT / "static" / "js" / f, BLOG / "js" / f)
+    if (DIST / "article-images").exists():
+        shutil.copytree(DIST / "article-images", BLOG / "article-images")
+    ver = hashlib.sha256(b"".join(f.read_bytes() for d in ("css", "js") for f in sorted((BLOG / d).iterdir()))).hexdigest()[:8]
+    ctx = {"articles": articles, "ver": ver}
+    for name in ("index", "404"):
+        (BLOG / f"{name}.html").write_text(env.get_template(f"blog/{name}.html").render(ctx), encoding="utf-8")
+    (BLOG / "article").mkdir()
+    for a in articles:
+        body, toc = with_toc(str(a["html"]))
+        (BLOG / "article" / f"{a['slug']}.html").write_text(
+            env.get_template("blog/article.html").render(ctx, a=a, body=body, toc=toc), encoding="utf-8")
+    conf = json.loads((ROOT / "staticwebapp.config.json").read_text("utf-8"))
+    conf["routes"] = [{"route": "/project", "redirect": "/", "statusCode": 301}] + \
+                     [x for x in conf["routes"] if x["route"] == "/article-images/*"]
+    (BLOG / "staticwebapp.config.json").write_text(json.dumps(conf, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def write_site(photos, articles, maps_key, map_id, blog_url=""):
     env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape(["html"]),
                       trim_blocks=True, lstrip_blocks=True)
     env.filters["ymd"] = lambda s, f: datetime.fromisoformat(show_date(s, "%Y-%m-%d")).strftime(f)
@@ -364,14 +407,22 @@ def write_site(photos, articles, maps_key, map_id):
                 "src": p["thumb"], "srcset": p["srcset"], "w": p["w"], "h": p["h"]} for p in photos if p["loc"]]
     ver = hashlib.sha256(b"".join(f.read_bytes() for f in sorted((ROOT / "static").rglob("*")) if f.is_file())).hexdigest()[:8]
     ctx = {"photos": photos, "wall": wall(photos), "wall_new": wall(photos[:12]), "top": pick_top(photos), "ver": ver,
-           "markers": markers, "articles": articles, "maps_key": maps_key, "map_id": map_id}
-    for name in ("index", "list", "map", "project", "about", "404"):
+           "markers": markers, "articles": articles, "maps_key": maps_key, "map_id": map_id, "blog_url": blog_url}
+    for name in ("index", "list", "map", "about", "404") + (() if blog_url else ("project",)):
         (DIST / f"{name}.html").write_text(env.get_template(f"{name}.html").render(ctx), encoding="utf-8")
-    (DIST / "article").mkdir()
-    for a in articles:
+    write_blog(env, articles)
+    conf = json.loads((ROOT / "staticwebapp.config.json").read_text("utf-8"))
+    if blog_url:   # 記事は技術ブログへ移し、古い URL から転送する
+        shutil.rmtree(DIST / "article-images", ignore_errors=True)
+        conf["routes"] = [x for x in conf["routes"] if x["route"] not in ("/project.php", "/article-images/*")] + \
+            [{"route": x, "redirect": f"{blog_url}/", "statusCode": 301} for x in ("/project", "/project.php")] + \
+            [{"route": f"/article/{a['slug']}", "redirect": f"{blog_url}/article/{a['slug']}", "statusCode": 301} for a in articles]
+    else:
+        (DIST / "article").mkdir()
+    for a in () if blog_url else articles:
         (DIST / "article" / f"{a['slug']}.html").write_text(env.get_template("article.html").render(ctx, a=a), encoding="utf-8")
     shutil.copytree(ROOT / "static", DIST, dirs_exist_ok=True)
-    shutil.copyfile(ROOT / "staticwebapp.config.json", DIST / "staticwebapp.config.json")
+    (DIST / "staticwebapp.config.json").write_text(json.dumps(conf, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def need(name):
@@ -403,7 +454,10 @@ def main():
         articles = build_articles(notion_articles(n, bdb), lambda a: n.blocks(a["id"]))
     if not photos or not articles:
         raise SystemExit("写真か記事が0件です。空のサイトを公開しないように中止しました")
-    write_site(photos, articles, maps_key, map_id)
+    blog_url = os.getenv("BLOG_URL", "").strip().rstrip("/")
+    if blog_url and not re.fullmatch(r"https://[a-z0-9.-]+", blog_url):
+        raise SystemExit("BLOG_URL は https://blog.issei0116.com の形で入れてください")
+    write_site(photos, articles, maps_key, map_id, blog_url)
     mb = sum(f.stat().st_size for f in DIST.rglob("*") if f.is_file()) / 1048576
     print(f"写真 {len(photos)}件 / 記事 {len(articles)}件 / 合計 {mb:.1f}MB / 警告 {len(warnings)}件")
     if mb > LIMIT_MB:
