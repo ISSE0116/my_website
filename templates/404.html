@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% block lang %}ja{% endblock %}
-{% block title %}404{% endblock %}
+{% from "parts.html" import nav, photo_wall, view_switch %}
+{% block title %}404 | issei0116{% endblock %}
 {% block body %}
-    <div class="container mt-5 text-center">
+    {{ nav("") }}
+    <main class="lost">
         <h1>404</h1>
         <p>ページが見つかりませんでした。</p>
-        <p><a href="/">HOME</a>　<a href="/project">記事一覧</a></p>
-    </div>
+        <p><a class="line-link" href="/">トップへ戻る</a></p>
+    </main>
 {% endblock %}

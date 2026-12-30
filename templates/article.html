@@ -1,31 +1,30 @@
 {% extends "base.html" %}
-{% block lang %}ja{% endblock %}
-{% block title %}{{ a.title }} | Tech Blog{% endblock %}
+{% from "parts.html" import nav, photo_wall, view_switch %}
+{% block title %}{{ a.title }} | issei0116{% endblock %}
 {% block meta %}<meta name="description" content="{{ a.description or a.title }}">{% endblock %}
 {% block css %}
-    <link rel="stylesheet" href="/css/blog.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/blog.css?v={{ ver }}">
 {% endblock %}
 {% block body %}
-    <article class="article-container">
-        <header class="article-header">
-            <a href="/project" class="btn-back"><i class="fas fa-arrow-left"></i> 記事一覧</a>
-            <div class="article-tags">
-                {% for t in a.tags %}<span class="blog-tag">{{ t }}</span> {% endfor %}
-            </div>
-            <h1 class="article-title">{{ a.title }}</h1>
-            {% if a.published_date %}
-            <time class="article-date" datetime="{{ a.published_date }}"><i class="far fa-calendar-alt"></i> {{ a.published_date | ymd('%Y年%m月%d日') }}</time>
-            {% endif %}
-        </header>
-        {% if a.cover %}
-        <div class="article-cover"><img src="{{ a.cover }}" alt="{{ a.title }}"></div>
-        {% endif %}
-        <div class="article-body">{{ a.html }}</div>
-        <footer class="article-footer">
-            <a href="/project" class="btn-back"><i class="fas fa-arrow-left"></i> 記事一覧に戻る</a>
-        </footer>
-    </article>
+    {{ nav("Blog") }}
+    <main>
+        <article class="article">
+            <header>
+                <a class="back" href="/project">← 記事一覧</a>
+                <h1>{{ a.title }}</h1>
+                <div class="article-meta">
+                    {% if a.published_date %}<time datetime="{{ a.published_date }}">{{ a.published_date | ymd('%Y.%m.%d') }}</time>{% endif %}
+                    <span class="tags">{% for t in a.tags %}<span>{{ t }}</span>{% endfor %}</span>
+                </div>
+            </header>
+            {% if a.cover %}<img class="article-cover" src="{{ a.cover }}" alt="">{% endif %}
+            <div class="article-body">{{ a.html }}</div>
+            <a class="back back-end" href="/project">← 記事一覧に戻る</a>
+        </article>
+    </main>
+{% endblock %}
+{% block script %}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
     {% for c in ["markup-templating", "php", "bash", "javascript", "css", "sql", "python", "json"] %}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-{{ c }}.min.js"></script>

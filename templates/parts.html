@@ -1,0 +1,29 @@
+{% macro nav(now) %}
+    <nav class="nav" aria-label="メイン">
+        <a class="brand" href="/">issei0116</a>
+        <div class="nav-links">
+            {% for t, u in [("Gallery", "/list"), ("Map", "/map"), ("Blog", "/project"), ("About", "/about")] %}
+            <a href="{{ u }}"{% if t == now %} aria-current="page"{% endif %}>{{ t }}</a>
+            {% endfor %}
+        </div>
+    </nav>
+{% endmacro %}
+{% macro photo_wall(rows, base="") %}
+    <div class="wall">
+        {% for row in rows %}
+        <div class="wall-row">
+            {% for p in row %}
+            <a class="shot" href="{{ base }}#{{ p.id }}" style="--ar: {{ p.ar }}"{% if not base %} data-id="{{ p.id }}" data-full="{{ p.full }}" data-w="{{ p.fw }}" data-h="{{ p.fh }}" data-title="{{ p.title }}" data-sub="{{ p.sub }}" data-date="{{ p.date }}"{% if p.loc %} data-map{% endif %}{% endif %}>
+                <img src="{{ p.thumb }}" srcset="{{ p.srcset }}" sizes="(max-width: 700px) 60vw, {{ p.vw }}vw" width="{{ p.w }}" height="{{ p.h }}" alt="{{ p.title }}" loading="lazy">
+                <span class="shot-title"><b>{{ p.title }}</b></span>
+            </a>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+{% endmacro %}
+{% macro view_switch(now) %}
+    <div class="switch">
+        <a href="/list"{% if now == "list" %} aria-current="page"{% endif %}>一覧</a><a href="/map"{% if now == "map" %} aria-current="page"{% endif %}>地図</a>
+    </div>
+{% endmacro %}

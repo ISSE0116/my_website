@@ -1,40 +1,33 @@
 {% extends "base.html" %}
-{% block title %}Photo Gallery{% endblock %}
+{% from "parts.html" import nav, photo_wall, view_switch %}
+{% block title %}Gallery | issei0116{% endblock %}
 {% block body %}
-    <div class="container mt-5">
-        <h1 class="text-center">Gallery</h1>
-        <div class="photo-grid">
-            {% for p in photos %}
-            <div class="photo-item">
-                <img src="{{ p.thumb }}" alt="{{ p.title }}" loading="lazy" data-toggle="modal" data-target="#photoModal" data-photo="{{ p.full }}" data-description="{{ p.title }}" data-created="{{ p.date }}">
-                <br>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
+    {{ nav("Gallery") }}
+    <header class="page-head">
+        <div><h1>Gallery</h1><span>{{ photos | length }}枚</span></div>
+        {{ view_switch("list") }}
+    </header>
+    <main>{{ photo_wall(wall) }}</main>
 
-    <div class="modal fade" id="photoModal" tabindex="-1" role="dialog" aria-label="Photo" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-                <div class="modal-body text-center">
-                    <img id="modalImage" alt="photo" style="max-width: 100%; height: auto;">
-                    <p id="modalDescription" class="mt-2"></p>
-                    <p id="modalCreated" class="text-muted"></p>
+    <dialog id="viewer" aria-label="写真">
+        <div class="viewer-in">
+            <img id="v-img" alt="">
+            <div class="viewer-side">
+                <button type="button" id="v-close" class="btn">閉じる</button>
+                <div>
+                    <h2 id="v-title"></h2>
+                    <p id="v-sub"></p>
+                    <p id="v-date"></p>
+                    <div class="viewer-btns">
+                        <a id="v-map" class="btn btn-main">この場所を地図で見る</a>
+                        <button type="button" id="v-prev" class="btn">前へ</button>
+                        <button type="button" id="v-next" class="btn">次へ</button>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-    <script>
-        $('#photoModal').on('show.bs.modal', function (event) {
-            const img = event.relatedTarget, created = img.getAttribute('data-created');
-            $('#modalImage').attr({ src: img.getAttribute('data-photo'), alt: img.alt });
-            $('#modalDescription').text(img.getAttribute('data-description'));
-            $('#modalCreated').text(created ? 'Added on: ' + created : '');
-        }).on('hidden.bs.modal', function () { $('#modalImage').removeAttr('src'); });
-    </script>
+    </dialog>
+{% endblock %}
+{% block script %}
+    <script src="/js/gallery.js?v={{ ver }}"></script>
 {% endblock %}

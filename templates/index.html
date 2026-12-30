@@ -1,41 +1,32 @@
 {% extends "base.html" %}
-{% block title %}Map View{% endblock %}
+{% from "parts.html" import nav, photo_wall, view_switch %}
+{% block title %}issei0116{% endblock %}
+{% block meta %}<meta name="description" content="自転車の旅とフィルム写真。Issei Kikuchi の作品集">{% endblock %}
 {% block body %}
-    <div id="map"></div>
-    <script>
-        const photos = {{ markers | tojson }};
-
-        function initMap() {
-            const map = new google.maps.Map(document.getElementById('map'), {
-                zoom: 4,
-                center: { lat: 35.9895, lng: 139.6917 },
-                mapId: {{ map_id | tojson }},
-                disableDefaultUI: true
-            });
-            const infowindow = new google.maps.InfoWindow({ maxWidth: 300 });
-
-            photos.forEach(photo => {
-                const marker = new google.maps.marker.AdvancedMarkerElement({
-                    position: { lat: photo.lat, lng: photo.lng },
-                    map: map,
-                    title: photo.title
-                });
-                marker.addListener('click', () => {
-                    const box = document.createElement('div');
-                    box.className = 'infowindow-content';
-                    box.style.cssText = 'padding: 0; border-radius: 5px; overflow: hidden;';
-                    const img = document.createElement('img');
-                    img.src = photo.img;
-                    img.alt = photo.title;
-                    img.width = photo.w;
-                    img.height = photo.h;
-                    img.style.cssText = 'width: 100%; height: auto; border-radius: 5px;';
-                    box.appendChild(img);
-                    infowindow.setContent(box);
-                    infowindow.open(map, marker);
-                });
-            });
-        }
-    </script>
-    <script src="https://maps.googleapis.com/maps/api/js?key={{ maps_key | urlencode }}&amp;callback=initMap&amp;libraries=marker&amp;v=weekly" async defer></script>
+    <header class="hero">
+        <img src="{{ top.full }}" srcset="{{ top.srcset }}" sizes="(max-aspect-ratio: 1/1) 140vw, 100vw" width="{{ top.fw }}" height="{{ top.fh }}" alt="{{ top.title }}" fetchpriority="high">
+        {{ nav("") }}
+        <div class="hero-text">
+            <div>
+                <h1>{{ top.title }}</h1>
+                {% if top.sub %}<p>{{ top.sub }}</p>{% endif %}
+            </div>
+            {% if top.loc %}<a class="line-link" href="/map#{{ top.id }}">地図で見る</a>{% endif %}
+        </div>
+    </header>
+    <main>
+        {{ photo_wall(wall_new, "/list") }}
+        <p class="more"><a class="line-link" href="/list">{{ photos | length }}枚すべてを見る</a></p>
+        <section class="home-blog">
+            <div class="home-blog-head"><h2>ブログ</h2><a href="/project">すべての記事</a></div>
+            <div class="posts posts-small">
+                {% for a in articles[:3] %}
+                <a class="post" href="/article/{{ a.slug }}">
+                    <time datetime="{{ a.published_date or '' }}">{% if a.published_date %}{{ a.published_date | ymd('%Y.%m.%d') }}{% endif %}</time>
+                    <span class="post-main"><span class="post-title">{{ a.title }}</span></span>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
 {% endblock %}

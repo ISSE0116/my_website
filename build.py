@@ -21,7 +21,7 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parent
 DIST, CACHE = ROOT / "dist", ROOT / ".cache" / "images"
-FULL, THUMB = (1600, 80), (640, 74)          # 長辺px, WebP品質
+FULL, MID, THUMB = (1600, 80), (1080, 76), (640, 74)   # 長辺px, WebP品質
 LIMIT_MB, WARN_MB = 245, 200                 # Free プランの上限は 250MB
 SLUG = re.compile(r"[A-Za-z0-9_-]+")
 JST = timezone(timedelta(hours=9))
@@ -159,6 +159,7 @@ def notion_photos(n, db):
         files = pr["Photo"]["files"]
         yield {"id": p["id"], "title": plain(pr["Title"]["title"]), "location": plain(pr["Location"]["rich_text"]),
                "date": (pr["PublishedDate"]["date"] or {}).get("start"), "file": files[0]["name"] if files else None,
+               "top": bool((pr.get("Top") or {}).get("checkbox")),
                "key": f"{p['id']}|{urllib.parse.urlsplit(file_url(files[0])).path}" if files else None,
                "load": (lambda u=file_url(files[0]): http(u)) if files else None}
 
@@ -171,16 +172,58 @@ def build_photos(rows):
             warn(f"写真が入っていないため載せません: {name}")
             continue
         try:
-            full, thumb = make_images(r["key"], r["load"], (FULL, THUMB), "photos")
+            full, mid, thumb = make_images(r["key"], r["load"], (FULL, MID, THUMB), "photos")
         except (OSError, Image.DecompressionBombError) as e:
             warn(f"画像として読めないため載せません: {name}（{type(e).__name__}）")
             continue
         loc = parse_location(r["location"])
         if not loc:
             warn(f"場所を読み取れないため、地図には載せません: {name}")
-        out.append({"title": r["title"], "date": show_date(r["date"]), "loc": loc, "full": full[0],
-                    "thumb": thumb[0], "w": thumb[1], "h": thumb[2]})
+        title, sub = split_title(r["title"])
+        out.append({"id": "p-" + hashlib.sha256(r["id"].encode()).hexdigest()[:8], "title": title, "sub": sub, "top": r.get("top"),
+                    "date": show_date(r["date"], "%Y.%m.%d").replace("-", "."), "loc": loc, "full": full[0], "fw": full[1], "fh": full[2],
+                    "srcset": ", ".join(f"{u} {w}w" for u, w, _ in (thumb, mid, full)),
+                    "thumb": thumb[0], "w": thumb[1], "h": thumb[2], "ar": round(thumb[1] / thumb[2], 4)})
     return out
+
+
+def split_title(text):
+    """「鳥取砂丘(Tottori Sand Dunes)」のような説明を、題名と補足に分ける"""
+    text = (text or "").strip()
+    m = re.match(r"([^\x00-\x7f][^(（.\n]*)[(（](.+?)[)）][\s.]*(.*)", text, re.S)
+    if m:
+        return m[1].strip(), "\n".join(x.strip() for x in (m[2], m[3]) if x.strip())
+    m = re.match(r"(.+?)(?:\n|[.。!?！？]\s+|(?<=[^\x00-\x7f])\.|\s*(?=[(（]))(.+)", text, re.S)
+    if m:
+        sub = m[2].strip()
+        return m[1].strip(), sub.strip("()（）. ") if re.fullmatch(r"[(（][^()（）]*[)）]\.?", sub) else sub
+    return text, ""
+
+
+def wall(photos):
+    """写真を 3・2・4・3 枚の段に分ける。縦の写真は段の先頭に置く。幅は比率で決まるので、切り抜かずに高さがそろう"""
+    rows, i, n = [], 0, 0
+    while i < len(photos):
+        k = (3, 2, 4, 3)[n % 4]
+        if len(photos) - i - k == 1:             # 最後の1枚だけが大きく残らないようにする
+            k += 1
+        row = sorted(photos[i:i + k], key=lambda p: p["ar"] >= 1)
+        total = sum(p["ar"] for p in row)
+        rows.append([dict(p, vw=round(p["ar"] / total * 100)) for p in row])
+        i, n = i + k, n + 1
+    return rows
+
+
+def pick_top(photos, today=None):
+    """トップの1枚。Notion の Top にチェックした写真から、日替わりで選ぶ"""
+    today = today or datetime.now(JST).date()
+    tall = [p["title"] for p in photos if p["top"] and p["ar"] < 1.2]
+    if tall:
+        warn(f"縦長の写真はトップに使えないため飛ばします: {', '.join(tall)}")
+    marked = [p for p in photos if p["top"] and p["ar"] >= 1.2]
+    if marked:
+        return marked[today.toordinal() % len(marked)]
+    return next((p for p in photos if p["ar"] >= 1.2), photos[0])
 
 
 # ---------- 記事 ----------
@@ -231,11 +274,9 @@ class Renderer:
             for j, c in enumerate(r["table_row"]["cells"]):
                 head = t.get("has_column_header") and i == 0 or t.get("has_row_header") and j == 0
                 tag = "th" if head else "td"
-                st = "border: 1px solid #ddd; padding: 12px 16px;" + (" background-color: #f8f9fa; font-weight: 600;" if head else "")
-                cells.append(f'<{tag} style="{st}">{rich(c)}</{tag}>')
+                cells.append(f"<{tag}>{rich(c)}</{tag}>")
             rows.append(f"<tr>{''.join(cells)}</tr>")
-        return ('<div class="table-responsive" style="overflow-x: auto; margin-bottom: 1.5em;"><table class="article-table" '
-                f'style="width: 100%; border-collapse: collapse;"><tbody>{"".join(rows)}</tbody></table></div>')
+        return f'<div class="table-responsive"><table class="article-table"><tbody>{"".join(rows)}</tbody></table></div>'
 
     def html(self, blocks):
         out, open_list = [], None
@@ -319,10 +360,12 @@ def write_site(photos, articles, maps_key, map_id):
     env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape(["html"]),
                       trim_blocks=True, lstrip_blocks=True)
     env.filters["ymd"] = lambda s, f: datetime.fromisoformat(show_date(s, "%Y-%m-%d")).strftime(f)
-    markers = [{"lat": p["loc"][0], "lng": p["loc"][1], "title": p["title"], "img": p["thumb"], "w": p["w"], "h": p["h"]}
-               for p in photos if p["loc"]]
-    ctx = {"photos": photos, "markers": markers, "articles": articles, "maps_key": maps_key, "map_id": map_id}
-    for name in ("index", "list", "project", "about", "404"):
+    markers = [{"id": p["id"], "lat": p["loc"][0], "lng": p["loc"][1], "title": p["title"], "date": p["date"],
+                "src": p["thumb"], "srcset": p["srcset"], "w": p["w"], "h": p["h"]} for p in photos if p["loc"]]
+    ver = hashlib.sha256(b"".join(f.read_bytes() for f in sorted((ROOT / "static").rglob("*")) if f.is_file())).hexdigest()[:8]
+    ctx = {"photos": photos, "wall": wall(photos), "wall_new": wall(photos[:12]), "top": pick_top(photos), "ver": ver,
+           "markers": markers, "articles": articles, "maps_key": maps_key, "map_id": map_id}
+    for name in ("index", "list", "map", "project", "about", "404"):
         (DIST / f"{name}.html").write_text(env.get_template(f"{name}.html").render(ctx), encoding="utf-8")
     (DIST / "article").mkdir()
     for a in articles:
