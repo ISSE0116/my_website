@@ -1,10 +1,11 @@
 {% macro nav(now) %}
-    <nav class="nav" aria-label="メイン">
-        <a class="brand" href="/">issei0116</a>
+    <nav class="nav" aria-label="{{ t.nav }}">
+        <a class="brand" href="{{ p }}/">issei0116</a>
         <div class="nav-links">
-            {% for t, u in [("Gallery", "/list"), ("Map", "/map"), ("About", "/about")] %}
-            <a href="{{ u }}"{% if t == now %} aria-current="page"{% endif %}>{{ t }}</a>
+            {% for n, u in [("Gallery", "/list"), ("Map", "/map"), ("About", "/about")] %}
+            <a href="{{ p }}{{ u }}"{% if n == now %} aria-current="page"{% endif %}>{{ n }}</a>
             {% endfor %}
+            {% if other %}<a class="lang" href="{{ other }}" lang="{{ t.other_lang }}" hreflang="{{ t.other_lang }}" aria-label="{{ t.other_label }}">{{ t.other_name }}</a>{% endif %}
         </div>
     </nav>
 {% endmacro %}
@@ -13,7 +14,7 @@
         {% for row in rows %}
         <div class="wall-row">
             {% for p in row %}
-            <a class="shot" href="{{ base }}#{{ p.id }}" style="--ar: {{ p.ar }}"{% if not base %} data-id="{{ p.id }}" data-full="{{ p.full }}" data-w="{{ p.fw }}" data-h="{{ p.fh }}" data-title="{{ p.title }}" data-sub="{{ p.sub }}" data-date="{{ p.date }}"{% if p.loc %} data-map{% endif %}{% endif %}>
+            <a class="shot" href="{{ base }}#{{ p.id }}" style="--ar: {{ p.ar }}"{% if not base %} data-id="{{ p.id }}" data-full="{{ p.full }}" data-w="{{ p.fw }}" data-h="{{ p.fh }}" data-title="{{ p.title }}" data-name="{{ p.name }}" data-sub="{{ p.sub }}" data-date="{{ p.date }}"{% if p.loc %} data-map{% endif %}{% endif %}>
                 <img src="{{ p.thumb }}" srcset="{{ p.srcset }}" sizes="(max-width: 700px) 60vw, {{ p.vw }}vw" width="{{ p.w }}" height="{{ p.h }}" alt="{{ p.title }}" loading="lazy">
                 <span class="shot-title"><b>{{ p.title }}</b></span>
             </a>
@@ -24,6 +25,6 @@
 {% endmacro %}
 {% macro view_switch(now) %}
     <div class="switch">
-        <a href="/list"{% if now == "list" %} aria-current="page"{% endif %}>一覧</a><a href="/map"{% if now == "map" %} aria-current="page"{% endif %}>地図</a>
+        <a href="{{ p }}/list"{% if now == "list" %} aria-current="page"{% endif %}>{{ t.list }}</a><a href="{{ p }}/map"{% if now == "map" %} aria-current="page"{% endif %}>{{ t.map }}</a>
     </div>
 {% endmacro %}

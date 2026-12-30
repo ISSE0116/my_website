@@ -157,7 +157,9 @@ def notion_photos(n, db):
     for p in n.query(db):
         pr = p["properties"]
         files = pr["Photo"]["files"]
-        yield {"id": p["id"], "title": plain(pr["Title"]["title"]), "location": plain(pr["Location"]["rich_text"]),
+        yield {"id": p["id"], "title": plain(pr["Title"]["title"]), "title_en": plain((pr.get("Title_EN") or {}).get("rich_text")),
+               "title_ja": plain((pr.get("Title_JA") or {}).get("rich_text")),
+               "location": plain(pr["Location"]["rich_text"]),
                "date": (pr["PublishedDate"]["date"] or {}).get("start"), "file": files[0]["name"] if files else None,
                "top": bool((pr.get("Top") or {}).get("checkbox")),
                "key": f"{p['id']}|{urllib.parse.urlsplit(file_url(files[0])).path}" if files else None,
@@ -179,8 +181,11 @@ def build_photos(rows):
         loc = parse_location(r["location"])
         if not loc:
             warn(f"場所を読み取れないため、地図には載せません: {name}")
-        title, sub = split_title(r["title"])
-        out.append({"id": "p-" + hashlib.sha256(r["id"].encode()).hexdigest()[:8], "title": title, "sub": sub, "top": r.get("top"),
+        # 言語ごとの題名。空欄なら元の題名を使う。name は言語によらない名前で、アクセス解析に使う
+        name = split_title(r["title"])[0]
+        (title, sub), (title_en, sub_en) = (split_title((r.get(k) or "").strip() or r["title"]) for k in ("title_ja", "title_en"))
+        out.append({"id": "p-" + hashlib.sha256(r["id"].encode()).hexdigest()[:8], "title": title, "sub": sub, "name": name,
+                    "title_en": title_en, "sub_en": sub_en, "top": r.get("top"),
                     "date": show_date(r["date"], "%Y.%m.%d").replace("-", "."), "loc": loc, "full": full[0], "fw": full[1], "fh": full[2],
                     "srcset": ", ".join(f"{u} {w}w" for u, w, _ in (thumb, mid, full)),
                     "thumb": thumb[0], "w": thumb[1], "h": thumb[2], "ar": round(thumb[1] / thumb[2], 4)})
@@ -356,6 +361,20 @@ def build_articles(rows, get_blocks, get_image=None):
 
 
 # ---------- 出力 ----------
+TEXT = {
+    "ja": {"nav": "メイン", "other_lang": "en", "other_name": "EN", "other_label": "Switch to English",
+           "desc": "自転車の旅とフィルム写真。Issei Kikuchi の作品集", "on_map": "地図で見る", "see_all": "{}枚すべてを見る",
+           "count": "{}枚", "places": "{}枚の撮影地", "list": "一覧", "map": "地図", "photo": "写真", "close": "閉じる",
+           "this_map": "この場所を地図で見る", "prev": "前へ", "next": "次へ", "blog": "技術ブログはこちら",
+           "js": {"near": "この近くで撮った写真　{}枚", "near1": "この近くで撮った写真　{}枚", "more": "{t} ほか{}枚"}},
+    "en": {"nav": "Main", "other_lang": "ja", "other_name": "日本語", "other_label": "日本語に切り替える",
+           "desc": "Bicycle journeys and film photography by Issei Kikuchi", "on_map": "View on map", "see_all": "View all {} photos",
+           "count": "{} photos", "places": "Where {} photos were taken", "list": "Grid", "map": "Map", "photo": "Photo", "close": "Close",
+           "this_map": "View this place on the map", "prev": "Previous", "next": "Next", "blog": "Read my tech blog (in Japanese)",
+           "js": {"near": "{} photos taken near here", "near1": "1 photo taken near here", "more": "{t} and {} more"}},
+}
+
+
 def with_toc(html):
     """一番上の段の見出しを h2 にそろえて目次を作る。戻り値は（本文, [(id, 見出し)]）"""
     levels = [int(x) for x in re.findall(r"<h([2-5])>", html)]
@@ -403,12 +422,23 @@ def write_site(photos, articles, maps_key, map_id, blog_url=""):
     env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape(["html"]),
                       trim_blocks=True, lstrip_blocks=True)
     env.filters["ymd"] = lambda s, f: datetime.fromisoformat(show_date(s, "%Y-%m-%d")).strftime(f)
-    markers = [{"id": p["id"], "lat": p["loc"][0], "lng": p["loc"][1], "title": p["title"], "date": p["date"],
-                "src": p["thumb"], "srcset": p["srcset"], "w": p["w"], "h": p["h"]} for p in photos if p["loc"]]
     ver = hashlib.sha256(b"".join(f.read_bytes() for f in sorted((ROOT / "static").rglob("*")) if f.is_file())).hexdigest()[:8]
-    ctx = {"photos": photos, "wall": wall(photos), "wall_new": wall(photos[:12]), "top": pick_top(photos), "ver": ver,
-           "markers": markers, "articles": articles, "maps_key": maps_key, "map_id": map_id, "blog_url": blog_url}
-    for name in ("index", "list", "map", "about", "404") + (() if blog_url else ("project",)):
+    top = pick_top(photos)
+    base = {"ver": ver, "articles": articles, "maps_key": maps_key, "map_id": map_id, "blog_url": blog_url}
+    for lang, prefix in (("ja", ""), ("en", "/en")):     # 写真のページは日本語と英語（/en/）の2つを作る
+        ps = photos if lang == "ja" else [dict(x, title=x["title_en"], sub=x["sub_en"]) for x in photos]
+        markers = [{"id": x["id"], "lat": x["loc"][0], "lng": x["loc"][1], "title": x["title"], "name": x["name"], "date": x["date"],
+                    "src": x["thumb"], "srcset": x["srcset"], "w": x["w"], "h": x["h"]} for x in ps if x["loc"]]
+        page = dict(base, lang=lang, p=prefix, t=TEXT[lang], photos=ps, wall=wall(ps), wall_new=wall(ps[:12]),
+                    top=next(x for x in ps if x["id"] == top["id"]), markers=markers)
+        folder = DIST / prefix.strip("/")
+        folder.mkdir(exist_ok=True)
+        for name in ("index", "list", "map", "about"):
+            path = "" if name == "index" else f"/{name}"
+            other = ("/en" if lang == "ja" else "") + (path or "/")
+            (folder / f"{name}.html").write_text(env.get_template(f"{name}.html").render(page, path=path, other=other), encoding="utf-8")
+    ctx = dict(base, lang="ja", p="", t=TEXT["ja"], other=None)
+    for name in ("404",) + (() if blog_url else ("project",)):
         (DIST / f"{name}.html").write_text(env.get_template(f"{name}.html").render(ctx), encoding="utf-8")
     write_blog(env, articles)
     conf = json.loads((ROOT / "staticwebapp.config.json").read_text("utf-8"))

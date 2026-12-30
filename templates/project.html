@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "parts.html" import nav, photo_wall, view_switch %}
+{% from "parts.html" import nav, photo_wall, view_switch with context %}
 {% block title %}ブログ | issei0116{% endblock %}
 {% block meta %}<meta name="description" content="技術ブログ - Web開発、クラウド、プログラミングに関する記事">{% endblock %}
 {% block css %}<link rel="stylesheet" href="/css/blog.css?v={{ ver }}">{% endblock %}

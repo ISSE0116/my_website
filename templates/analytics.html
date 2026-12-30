@@ -1,6 +1,6 @@
     <script>
       // 自動の巡回は解析に数えない。800x600 は画面なしで動くブラウザーの初期値
-      window.isBot = navigator.webdriver || (screen.width === 800 && screen.height === 600);
+      window.isBot = window.leaving || navigator.webdriver || (screen.width === 800 && screen.height === 600);
       window['ga-disable-G-PHG2R409ND'] = window.isBot;
     </script>
     <!-- Google tag (gtag.js) -->
@@ -9,7 +9,10 @@
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-      gtag('config', 'G-PHG2R409ND');
+      // 言語の切り替えで移ってきたときは、その前にいたサイトを参照元として伝える
+      let ref = null;
+      try { if (!window.leaving) { ref = sessionStorage.getItem('ref'); sessionStorage.removeItem('ref'); } } catch { /* 保存できない設定のとき */ }
+      gtag('config', 'G-PHG2R409ND', ref === null ? {} : { page_referrer: ref });
     </script>
     {% set clarity_id = "1014sdzwdug" %}
     {% if clarity_id %}

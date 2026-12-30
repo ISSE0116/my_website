@@ -17,9 +17,11 @@ a:hover { color: var(--accent); }
 /* 共通の部品 */
 .nav { display: flex; justify-content: space-between; align-items: center; padding: 14px var(--side); }
 .brand { font: 400 21px/1.4 var(--dot); padding: 8px 0; }
-.nav-links { display: flex; gap: clamp(14px, 2.4vw, 36px); }
+.nav-links { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 36px); }
 .nav-links a { padding: 10px 0; }
 .nav-links a[aria-current] { color: var(--accent); }
+.nav-links .lang { padding: 5px 10px; border: 1px solid var(--edge); font-size: 14px; line-height: 1.6; white-space: nowrap; }
+.nav-links .lang:hover { border-color: var(--accent); }
 .line-link { display: inline-block; padding: 8px 0; border-bottom: 1px solid var(--accent); }
 .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border: 1px solid var(--edge); border-radius: 0; background: none; color: var(--fg); font: inherit; cursor: pointer; }
 .btn:hover { border-color: var(--accent); }
@@ -121,3 +123,4 @@ a:hover { color: var(--accent); }
     #near { flex: none; max-height: none; overflow: visible; }
 }
 @media (prefers-reduced-motion: reduce) { .shot img { transition: none; } }
+@media (max-width: 360px) { .brand { font-size: 18px; } .nav-links { gap: 10px; font-size: 15px; } .nav-links .lang { padding: 5px 7px; font-size: 13px; } }

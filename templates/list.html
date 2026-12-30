@@ -1,27 +1,27 @@
 {% extends "base.html" %}
-{% from "parts.html" import nav, photo_wall, view_switch %}
+{% from "parts.html" import nav, photo_wall, view_switch with context %}
 {% block title %}Gallery | issei0116{% endblock %}
 {% block body %}
     {{ nav("Gallery") }}
     <header class="page-head">
-        <div><h1>Gallery</h1><span>{{ photos | length }}枚</span></div>
+        <div><h1>Gallery</h1><span>{{ t.count.format(photos | length) }}</span></div>
         {{ view_switch("list") }}
     </header>
     <main>{{ photo_wall(wall) }}</main>
 
-    <dialog id="viewer" aria-label="写真">
+    <dialog id="viewer" aria-label="{{ t.photo }}">
         <div class="viewer-in">
             <img id="v-img" alt="">
             <div class="viewer-side">
-                <button type="button" id="v-close" class="btn">閉じる</button>
+                <button type="button" id="v-close" class="btn">{{ t.close }}</button>
                 <div>
                     <h2 id="v-title"></h2>
                     <p id="v-sub"></p>
                     <p id="v-date"></p>
                     <div class="viewer-btns">
-                        <a id="v-map" class="btn btn-main">この場所を地図で見る</a>
-                        <button type="button" id="v-prev" class="btn">前へ</button>
-                        <button type="button" id="v-next" class="btn">次へ</button>
+                        <a id="v-map" class="btn btn-main">{{ t.this_map }}</a>
+                        <button type="button" id="v-prev" class="btn">{{ t.prev }}</button>
+                        <button type="button" id="v-next" class="btn">{{ t.next }}</button>
                     </div>
                 </div>
             </div>

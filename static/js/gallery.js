@@ -4,6 +4,7 @@
     const byId = id => shots.findIndex(s => s.dataset.id === id);
     const $ = id => document.getElementById(id);
     const box = $('viewer'), img = $('v-img');
+    const base = document.documentElement.lang === 'en' ? '/en' : '';
     let now = -1;
 
     function show(i, from) {
@@ -17,16 +18,16 @@
         $('v-sub').hidden = !d.sub;
         $('v-date').textContent = d.date;
         $('v-map').hidden = !('map' in d);
-        $('v-map').href = '/map#' + d.id;
+        $('v-map').href = base + '/map#' + d.id;
         history.replaceState(null, '', '#' + d.id);
         if (!box.open) box.showModal();
         box.scrollTop = 0;
-        track('photo_open', { photo_title: d.title.slice(0, 100), photo_from: from });
+        track('photo_open', { photo_title: d.name.slice(0, 100), photo_from: from });
     }
     // ほかのページから来たときは、どこから来たかを記録する
     const origin = () => {
         const r = document.referrer && new URL(document.referrer);
-        return r && r.origin === location.origin ? { '/': 'top', '/map': 'map' }[r.pathname] || 'link' : 'link';
+        return r && r.origin === location.origin ? { '/': 'top', '/map': 'map' }[r.pathname.replace(/^\/en(?=\/)/, '')] || 'link' : 'link';
     };
     function fromUrl(e) {
         const i = byId(location.hash.slice(1));
@@ -40,7 +41,7 @@
     }));
     $('v-prev').addEventListener('click', () => show(now - 1, 'next'));
     $('v-next').addEventListener('click', () => show(now + 1, 'next'));
-    $('v-map').addEventListener('click', () => track('photo_to_map', { photo_title: shots[now].dataset.title.slice(0, 100) }));
+    $('v-map').addEventListener('click', () => track('photo_to_map', { photo_title: shots[now].dataset.name.slice(0, 100) }));
     $('v-close').addEventListener('click', () => box.close());
     box.addEventListener('keydown', e => {
         if (e.key === 'ArrowLeft') show(now - 1, 'next');

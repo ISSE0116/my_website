@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "parts.html" import nav, photo_wall, view_switch %}
+{% from "parts.html" import nav, photo_wall, view_switch with context %}
 {% block title %}{{ a.title }} | issei0116{% endblock %}
 {% block meta %}<meta name="description" content="{{ a.description or a.title }}">{% endblock %}
 {% block css %}

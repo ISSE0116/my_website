@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "parts.html" import nav, photo_wall, view_switch %}
+{% from "parts.html" import nav, photo_wall, view_switch with context %}
 {% block title %}Map | issei0116{% endblock %}
 {% block body %}
     {{ nav("Map") }}
     <header class="page-head">
-        <div><h1>Map</h1><span>{{ markers | length }}枚の撮影地</span></div>
+        <div><h1>Map</h1><span>{{ t.places.format(markers | length) }}</span></div>
         {{ view_switch("map") }}
     </header>
     <main class="map-page">
@@ -16,7 +16,7 @@
     </main>
 {% endblock %}
 {% block script %}
-    <script>window.MAP = { id: {{ map_id | tojson }}, photos: {{ markers | tojson }} };</script>
+    <script>window.MAP = { id: {{ map_id | tojson }}, photos: {{ markers | tojson }}, base: {{ p | tojson }}, text: {{ t.js | tojson }} };</script>
     <script src="/js/map.js?v={{ ver }}"></script>
-    <script src="https://maps.googleapis.com/maps/api/js?key={{ maps_key | urlencode }}&amp;callback=initMap&amp;libraries=marker&amp;v=weekly&amp;loading=async" async></script>
+    <script src="https://maps.googleapis.com/maps/api/js?key={{ maps_key | urlencode }}&amp;callback=initMap&amp;language={{ lang }}&amp;libraries=marker&amp;v=weekly&amp;loading=async" async></script>
 {% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% from "parts.html" import nav, photo_wall, view_switch %}
+{% from "parts.html" import nav, photo_wall, view_switch with context %}
 {% block title %}issei0116{% endblock %}
-{% block meta %}<meta name="description" content="自転車の旅とフィルム写真。Issei Kikuchi の作品集">{% endblock %}
+{% block meta %}<meta name="description" content="{{ t.desc }}">{% endblock %}
 {% block body %}
     <header class="hero">
         <img src="{{ top.full }}" srcset="{{ top.srcset }}" sizes="(max-aspect-ratio: 1/1) 140vw, 100vw" width="{{ top.fw }}" height="{{ top.fh }}" alt="{{ top.title }}" fetchpriority="high">
@@ -11,11 +11,11 @@
                 <h1>{{ top.title }}</h1>
                 {% if top.sub %}<p>{{ top.sub }}</p>{% endif %}
             </div>
-            {% if top.loc %}<a class="line-link" href="/map#{{ top.id }}">地図で見る</a>{% endif %}
+            {% if top.loc %}<a class="line-link" href="{{ p }}/map#{{ top.id }}">{{ t.on_map }}</a>{% endif %}
         </div>
     </header>
     <main>
-        {{ photo_wall(wall_new, "/list") }}
-        <p class="more"><a class="line-link" href="/list">{{ photos | length }}枚すべてを見る</a></p>
+        {{ photo_wall(wall_new, p ~ "/list") }}
+        <p class="more"><a class="line-link" href="{{ p }}/list">{{ t.see_all.format(photos | length) }}</a></p>
     </main>
 {% endblock %}

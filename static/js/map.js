@@ -1,6 +1,6 @@
 // 撮影地の地図。近い写真は1つの点にまとめ、枚数を出す。拡大すると分かれる
 window.initMap = function () {
-    const { id, photos } = window.MAP;
+    const { id, photos, base, text } = window.MAP;
     const near = document.getElementById('near');
     const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text ? { textContent: text } : {});
     const picked = photos.find(p => p.id === location.hash.slice(1));
@@ -16,10 +16,10 @@ window.initMap = function () {
     }
 
     function list(group) {
-        near.querySelector('h2').textContent = `この近くで撮った写真　${group.length}枚`;
+        near.querySelector('h2').textContent = (group.length === 1 ? text.near1 : text.near).replace('{}', group.length);
         near.querySelector('.near-grid').replaceChildren(...group.map((p, i) => {
             const a = el('a'), img = el('img', !i && p.h > p.w ? 'tall' : '');
-            a.href = '/list#' + p.id;
+            a.href = base + '/list#' + p.id;
             img.alt = p.title; img.width = p.w; img.height = p.h; img.sizes = i ? '30vw' : '(max-width: 800px) 95vw, 40vw'; img.srcset = p.srcset; img.src = p.src;
             a.append(img, el('strong', '', p.title), el('span', '', p.date));
             return a;
@@ -46,13 +46,13 @@ window.initMap = function () {
             const n = g.photos.length, pin = el('div', 'pin' + (n > 1 ? ' many' : ''));
             pin.append(el('span', '', n > 1 ? String(n) : ''));
             const mark = new google.maps.marker.AdvancedMarkerElement({
-                map, position: g.photos[0], content: pin, gmpClickable: true, title: n > 1 ? `${g.photos[0].title} ほか${n - 1}枚` : g.photos[0].title
+                map, position: g.photos[0], content: pin, gmpClickable: true, title: n > 1 ? text.more.replace('{t}', g.photos[0].title).replace('{}', n - 1) : g.photos[0].title
             });
             const o = { g, pin, mark };
             mark.addListener('click', () => {
                 chosen = g.photos[0];
                 select();
-                track('map_pin', { photo_title: chosen.title.slice(0, 100), photo_count: n });
+                track('map_pin', { photo_title: chosen.name.slice(0, 100), photo_count: n });
             });
             return o;
         });

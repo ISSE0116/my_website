@@ -1,13 +1,33 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="{{ lang }}">
 <head>
     <meta charset="UTF-8">
+    {% if other %}
+    <script>
+      // 初めての人にはブラウザーの言語で見せる。ボタンで選んだ言語があれば、それを優先する
+      (() => {
+        const now = '{{ lang }}', get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+        if (navigator.webdriver || /bot|crawl|spider|slurp|preview|external/i.test(navigator.userAgent)) return;
+        const auto = [].concat(navigator.languages || navigator.language || 'ja').some(l => /^ja/i.test(l)) ? 'ja' : 'en';
+        const want = get('lang') || (now === 'ja' ? auto : now);
+        if (want === now || !['ja', 'en'].includes(want)) return;
+        window.leaving = true;
+        try { sessionStorage.setItem('ref', document.referrer); } catch { /* 保存できない設定のとき */ }
+        location.replace('{{ other }}' + location.search + location.hash);
+      })();
+    </script>
+    {% endif %}
 {% include "analytics.html" %}
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0D0F10">
     <meta name="color-scheme" content="dark">
     <title>{% block title %}{% endblock %}</title>
     {% block meta %}{% endblock %}
+    {% if other %}
+    <link rel="alternate" hreflang="ja" href="https://issei0116.com{{ path or '/' }}">
+    <link rel="alternate" hreflang="en" href="https://issei0116.com/en{{ path or '/' }}">
+    <link rel="alternate" hreflang="x-default" href="https://issei0116.com{{ path or '/' }}">
+    {% endif %}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap">
@@ -18,8 +38,9 @@
 {% block body %}{% endblock %}
     <footer class="foot">
         <span>Issei Kikuchi　Cycling / Photography</span>
-        <a href="/about">About Me</a>
+        <a href="{{ p }}/about">About Me</a>
     </footer>
+    <script src="/js/lang.js?v={{ ver }}" defer></script>
     <script src="/js/place.js?v={{ ver }}" defer></script>
 {% block script %}{% endblock %}
 </body>
