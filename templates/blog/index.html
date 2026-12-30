@@ -1,7 +1,7 @@
 {% extends "blog/base.html" %}
 {% macro meta(a) %}<time datetime="{{ a.published_date or '' }}">{% if a.published_date %}{{ a.published_date | ymd('%Y.%m.%d') }}{% endif %}</time>{% endmacro %}
 {% macro tags(a) %}{% if a.tags %}<span class="tags">{% for t in a.tags %}<span>{{ t }}</span>{% endfor %}</span>{% endif %}{% endmacro %}
-{% block title %}issei0116 blog{% endblock %}
+{% block title %}Tech Blog{% endblock %}
 {% block meta %}<meta name="description" content="Azure、Web開発、プログラミングで学んだことをまとめた技術ブログ">{% endblock %}
 {% block body %}
     <main>
