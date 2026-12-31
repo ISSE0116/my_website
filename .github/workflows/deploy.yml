@@ -4,6 +4,7 @@ on:
   workflow_dispatch:          # GitHub の「Run workflow」ボタンで動かす
   schedule:
     - cron: "17 20 * * *"     # 毎日 5:17（日本時間）
+    - cron: "43 22 * * *"     # 毎日 7:43（日本時間）。5:17 が GitHub の混雑で抜けたときの予備
   push:
     branches: [static-site]
 
